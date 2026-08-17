@@ -1,0 +1,6 @@
+---
+features:
+  - |
+    Added the ``REDIRECT_SCHEME`` action for L7 policy in the
+    ``loadbalancer l7policy create`` and ``loadbalancer l7policy set``
+    commands.
