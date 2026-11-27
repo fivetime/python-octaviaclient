@@ -223,6 +223,22 @@ class OctaviaAPI(api.BaseAPI):
         return response
 
     @correct_return_codes
+    def load_balancer_resize(self, lb_id, **params):
+        """Resize a load balancer to a new flavor
+
+        :param string lb_id:
+            ID of the load balancer to resize
+        :param params:
+            Resize arguments (expects json={'new_flavor_id': <flavor_id>})
+        :return:
+            Response Code from the API
+        """
+        url = const.BASE_LOADBALANCER_RESIZE_URL.format(uuid=lb_id)
+        response = self._create(url, method='PUT', **params)
+
+        return response
+
+    @correct_return_codes
     def listener_list(self, **kwargs):
         """List all listeners
 

@@ -35,6 +35,9 @@ loadbalancer
 .. autoprogram-cliff:: openstack.load_balancer.v2
     :command: loadbalancer failover
 
+.. autoprogram-cliff:: openstack.load_balancer.v2
+    :command: loadbalancer resize
+
 ========
 listener
 ========

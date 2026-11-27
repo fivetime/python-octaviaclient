@@ -314,6 +314,32 @@ class TestLoadBalancer(TestOctaviaClient):
                                self.api.load_balancer_failover,
                                FAKE_LB)
 
+    def test_resize_load_balancer(self):
+        body = {'new_flavor_id': FAKE_FV}
+        self.requests_mock.register_uri(
+            'PUT',
+            FAKE_LBAAS_URL + 'loadbalancers/' + FAKE_LB + '/resize',
+            status_code=202,
+        )
+
+        ret = self.api.load_balancer_resize(FAKE_LB, json=body)
+
+        self.assertEqual(202, ret.status_code)
+        self.assertEqual(body, self.requests_mock.last_request.json())
+
+    def test_resize_load_balancer_error(self):
+        self.requests_mock.register_uri(
+            'PUT',
+            FAKE_LBAAS_URL + 'loadbalancers/' + FAKE_LB + '/resize',
+            text='{"faultstring": "%s"}' % self._error_message,
+            status_code=409,
+        )
+        self.assertRaisesRegex(exceptions.OctaviaClientException,
+                               self._error_message,
+                               self.api.load_balancer_resize,
+                               FAKE_LB,
+                               json={'new_flavor_id': FAKE_FV})
+
     def test_delete_load_balancer(self):
         self.requests_mock.register_uri(
             'DELETE',
