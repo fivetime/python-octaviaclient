@@ -221,6 +221,32 @@ class TestL7PolicyCreate(TestL7Policy):
                 'redirect_pool_id': self._l7po.redirect_pool_id
             }})
 
+    @mock.patch('octaviaclient.osc.v2.utils.get_l7policy_attrs')
+    def test_l7policy_create_redirect_scheme(self, mock_attrs):
+        mock_attrs.return_value = {
+            'listener_id': self._l7po.listener_id,
+            'name': self._l7po.name,
+            'action': 'REDIRECT_SCHEME',
+        }
+        arglist = ['mock_li_id',
+                   '--name', self._l7po.name,
+                   '--action', 'REDIRECT_SCHEME'.lower()]
+
+        verifylist = [
+            ('listener', 'mock_li_id'),
+            ('name', self._l7po.name),
+            ('action', 'REDIRECT_SCHEME'),
+        ]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_create.assert_called_with(
+            json={'l7policy': {
+                'listener_id': self._l7po.listener_id,
+                'name': self._l7po.name,
+                'action': 'REDIRECT_SCHEME',
+            }})
+
     @mock.patch('osc_lib.utils.wait_for_status')
     @mock.patch('octaviaclient.osc.v2.utils.get_l7policy_attrs')
     def test_l7policy_create_wait(self, mock_attrs, mock_wait):
@@ -339,6 +365,19 @@ class TestL7PolicySet(TestL7Policy):
         self.cmd.take_action(parsed_args)
         self.api_mock.l7policy_set.assert_called_with(
             self._l7po.id, json={'l7policy': {'name': 'new_name'}})
+
+    def test_l7policy_set_redirect_scheme(self):
+        arglist = [self._l7po.id, '--action', 'REDIRECT_SCHEME'.lower()]
+        verifylist = [
+            ('l7policy', self._l7po.id),
+            ('action', 'REDIRECT_SCHEME'),
+        ]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_set.assert_called_with(
+            self._l7po.id,
+            json={'l7policy': {'action': 'REDIRECT_SCHEME'}})
 
     @mock.patch('osc_lib.utils.wait_for_status')
     def test_l7policy_set_wait(self, mock_wait):

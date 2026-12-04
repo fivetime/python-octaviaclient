@@ -60,6 +60,12 @@ class TestValidations(osc_test_base.TestCommand):
             exceptions.CommandError,
             validate.check_l7policy_attrs, attrs_dict)
 
+        attrs_dict = {"action": "redirect_scheme".upper()}
+        try:
+            validate.check_l7policy_attrs(attrs_dict)
+        except exceptions.CommandError as e:
+            self.fail("%s raised unexpectedly" % e)
+
     def test_check_l7rule_attrs(self):
         for i in ("cookie", "header"):
             attrs_dict = {
