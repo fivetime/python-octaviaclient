@@ -86,7 +86,9 @@ class CreateL7Policy(command.ShowOne):
             choices=REDIRECT_CODE_CHOICES,
             type=int,
             help="Set the HTTP response code for REDIRECT_URL, "
-                 "REDIRECT_PREFIX, or REDIRECT_SCHEME action."
+                 "REDIRECT_PREFIX, or REDIRECT_SCHEME action. The "
+                 "default is 302, except for REDIRECT_SCHEME where "
+                 "it is 301."
         )
         parser.add_argument(
             '--position',
@@ -306,7 +308,9 @@ class SetL7Policy(command.Command):
             choices=REDIRECT_CODE_CHOICES,
             type=int,
             help="Set the HTTP response code for REDIRECT_URL, "
-                 "REDIRECT_PREFIX, or REDIRECT_SCHEME action."
+                 "REDIRECT_PREFIX, or REDIRECT_SCHEME action. The "
+                 "default is 302, except for REDIRECT_SCHEME where "
+                 "it is 301."
         )
         parser.add_argument(
             '--position',

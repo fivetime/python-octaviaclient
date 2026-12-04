@@ -366,6 +366,19 @@ class TestL7PolicySet(TestL7Policy):
         self.api_mock.l7policy_set.assert_called_with(
             self._l7po.id, json={'l7policy': {'name': 'new_name'}})
 
+    def test_l7policy_set_redirect_scheme(self):
+        arglist = [self._l7po.id, '--action', 'REDIRECT_SCHEME'.lower()]
+        verifylist = [
+            ('l7policy', self._l7po.id),
+            ('action', 'REDIRECT_SCHEME'),
+        ]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_set.assert_called_with(
+            self._l7po.id,
+            json={'l7policy': {'action': 'REDIRECT_SCHEME'}})
+
     @mock.patch('osc_lib.utils.wait_for_status')
     def test_l7policy_set_wait(self, mock_wait):
         arglist = [self._l7po.id, '--name', 'new_name', '--wait']
