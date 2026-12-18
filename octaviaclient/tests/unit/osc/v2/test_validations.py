@@ -66,6 +66,12 @@ class TestValidations(osc_test_base.TestCommand):
         except exceptions.CommandError as e:
             self.fail("%s raised unexpectedly" % e)
 
+    def test_l7policy_reject_http_code_out_of_range(self):
+        for code in (399, 600):
+            self.assertRaises(exceptions.InvalidValue,
+                              validate.check_l7policy_attrs,
+                              {'reject_http_code': code})
+
     def test_check_l7rule_attrs(self):
         for i in ("cookie", "header"):
             attrs_dict = {

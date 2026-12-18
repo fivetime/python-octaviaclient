@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    Use ``--reject-http-code`` with ``loadbalancer l7policy create`` or
+    ``loadbalancer l7policy set`` to set the HTTP response code for a
+    ``REJECT`` policy. Use ``loadbalancer l7policy unset --reject-http-code``
+    to restore the default response code of 403.

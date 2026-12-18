@@ -91,6 +91,13 @@ class CreateL7Policy(command.ShowOne):
                  "it is 301."
         )
         parser.add_argument(
+            '--reject-http-code',
+            metavar='<reject_http_code>',
+            type=int,
+            help="Set the HTTP response code for the REJECT action "
+                 "(400 to 599)."
+        )
+        parser.add_argument(
             '--position',
             metavar='<position>',
             type=int,
@@ -313,6 +320,13 @@ class SetL7Policy(command.Command):
                  "it is 301."
         )
         parser.add_argument(
+            '--reject-http-code',
+            metavar='<reject_http_code>',
+            type=int,
+            help="Set the HTTP response code for the REJECT action "
+                 "(400 to 599)."
+        )
+        parser.add_argument(
             '--position',
             metavar='<position>',
             type=int,
@@ -390,6 +404,11 @@ class UnsetL7Policy(command.Command):
             '--redirect-http-code',
             action='store_true',
             help="Clear the l7policy redirect HTTP code."
+        )
+        parser.add_argument(
+            '--reject-http-code',
+            action='store_true',
+            help="Clear the REJECT response code (the default is 403)."
         )
         parser.add_argument(
             '--wait',

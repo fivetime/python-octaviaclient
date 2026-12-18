@@ -17,10 +17,21 @@ from octaviaclient.osc.v2 import constants
 
 
 def check_l7policy_attrs(attrs):
+    if 'reject_http_code' in attrs:
+        code = attrs['reject_http_code']
+        if not (constants.MIN_REJECT_HTTP_CODE <= code <=
+                constants.MAX_REJECT_HTTP_CODE):
+            raise exceptions.InvalidValue(
+                f"Invalid value '{code}' for --reject-http-code. "
+                f"Value must be between {constants.MIN_REJECT_HTTP_CODE} "
+                f"and {constants.MAX_REJECT_HTTP_CODE}.")
+
     msg = None
     if 'action' not in attrs:
         return
-    if attrs['action'] == 'REDIRECT_TO_POOL':
+    if 'reject_http_code' in attrs and attrs['action'] != 'REJECT':
+        msg = '--reject-http-code requires the REJECT action.'
+    elif attrs['action'] == 'REDIRECT_TO_POOL':
         if 'redirect_pool_id' not in attrs:
             msg = 'Missing argument: --redirect-pool'
     elif attrs['action'] == 'REDIRECT_TO_URL':
