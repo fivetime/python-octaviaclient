@@ -18,6 +18,7 @@ from unittest import mock
 from osc_lib import exceptions
 from oslo_utils import uuidutils
 
+from octaviaclient.api import exceptions as api_exceptions
 from octaviaclient.osc.v2 import constants
 from octaviaclient.osc.v2 import load_balancer
 from octaviaclient.tests.unit.osc.v2 import constants as attr_consts
@@ -809,6 +810,95 @@ class TestLoadBalancerFailover(TestLoadBalancer):
             res_id=self._lb.id,
             sleep_time=mock.ANY,
             status_field='provisioning_status')
+
+
+class TestLoadBalancerResize(TestLoadBalancer):
+
+    def setUp(self):
+        super().setUp()
+        self.cmd = load_balancer.ResizeLoadBalancer(self.app, None)
+        self.flavor_id = uuidutils.generate_uuid()
+        self.api_mock.flavor_list.return_value = {
+            'flavors': [{'id': self.flavor_id, 'name': 'new-flavor'}]}
+
+    @mock.patch('octaviaclient.osc.v2.utils.wait_for_active')
+    def test_load_balancer_resize(self, mock_wait):
+        arglist = [self._lb.id, '--flavor', self.flavor_id]
+        verifylist = [('loadbalancer', self._lb.id),
+                      ('flavor', self.flavor_id), ('wait', False)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+
+        self.api_mock.load_balancer_list.assert_called_once_with(
+            id=self._lb.id)
+        self.api_mock.flavor_list.assert_called_once_with(id=self.flavor_id)
+        self.api_mock.load_balancer_resize.assert_called_once_with(
+            lb_id=self._lb.id, json={'new_flavor_id': self.flavor_id})
+        mock_wait.assert_not_called()
+
+    def test_load_balancer_resize_by_name(self):
+        arglist = [self._lb.name, '--flavor', 'new-flavor']
+        parsed_args = self.check_parser(self.cmd, arglist, [])
+
+        self.cmd.take_action(parsed_args)
+
+        self.api_mock.load_balancer_list.assert_called_once_with(
+            name=self._lb.name)
+        self.api_mock.flavor_list.assert_called_once_with(name='new-flavor')
+        self.api_mock.load_balancer_resize.assert_called_once_with(
+            lb_id=self._lb.id, json={'new_flavor_id': self.flavor_id})
+
+    def test_load_balancer_resize_requires_flavor(self):
+        self.assertRaises(SystemExit, self.cmd.get_parser('resize').parse_args,
+                          [self._lb.id])
+
+    def test_load_balancer_resize_requires_load_balancer(self):
+        self.assertRaises(SystemExit, self.cmd.get_parser('resize').parse_args,
+                          ['--flavor', self.flavor_id])
+
+    def test_load_balancer_resize_flavor_not_found(self):
+        self.api_mock.flavor_list.return_value = {'flavors': []}
+        parsed_args = self.check_parser(
+            self.cmd, [self._lb.id, '--flavor', 'missing-flavor'], [])
+
+        self.assertRaises(exceptions.CommandError, self.cmd.take_action,
+                          parsed_args)
+
+        self.api_mock.load_balancer_resize.assert_not_called()
+
+    @mock.patch('octaviaclient.osc.v2.utils.wait_for_active')
+    def test_load_balancer_resize_wait(self, mock_wait):
+        parsed_args = self.check_parser(
+            self.cmd, [self._lb.id, '--flavor', self.flavor_id, '--wait'],
+            [('wait', True)])
+
+        self.cmd.take_action(parsed_args)
+
+        self.api_mock.load_balancer_resize.assert_called_once_with(
+            lb_id=self._lb.id, json={'new_flavor_id': self.flavor_id})
+        mock_wait.assert_called_once_with(
+            status_f=self.api_mock.load_balancer_show, res_id=self._lb.id)
+
+    @mock.patch('osc_lib.utils.wait_for_status', return_value=False)
+    def test_load_balancer_resize_wait_failure(self, mock_wait):
+        parsed_args = self.check_parser(
+            self.cmd, [self._lb.id, '--flavor', self.flavor_id, '--wait'], [])
+
+        self.assertRaises(api_exceptions.OctaviaClientException,
+                          self.cmd.take_action, parsed_args)
+
+    @mock.patch('octaviaclient.osc.v2.utils.wait_for_active')
+    def test_load_balancer_resize_error(self, mock_wait):
+        self.api_mock.load_balancer_resize.side_effect = (
+            api_exceptions.OctaviaClientException(code=409, message='Busy'))
+        parsed_args = self.check_parser(
+            self.cmd, [self._lb.id, '--flavor', self.flavor_id, '--wait'], [])
+
+        self.assertRaises(api_exceptions.OctaviaClientException,
+                          self.cmd.take_action, parsed_args)
+
+        mock_wait.assert_not_called()
 
 
 class TestLoadBalancerUnset(TestLoadBalancer):

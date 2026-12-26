@@ -1,0 +1,10 @@
+---
+features:
+  - |
+    Added the ``openstack loadbalancer resize`` command to resize a load
+    balancer to a new flavor. The required ``--flavor`` option accepts a flavor
+    name or ID, and ``--wait`` waits for the load balancer to become active.
+    This operation requires load balancer administrative rights by default
+    and an Octavia API that supports version 2.31 or later. The load balancer
+    must be ``ACTIVE``, and the new flavor must use the same provider,
+    topology and VIP vNIC type as the load balancer.

@@ -266,6 +266,48 @@ class FailoverLoadBalancer(command.Command):
             )
 
 
+class ResizeLoadBalancer(command.Command):
+    """Resize a load balancer to a new flavor (admin only by default)"""
+
+    def get_parser(self, prog_name):
+        parser = super().get_parser(prog_name)
+
+        parser.add_argument(
+            'loadbalancer',
+            metavar='<load_balancer>',
+            help="Name or UUID of the load balancer to resize."
+        )
+        parser.add_argument(
+            '--flavor',
+            metavar='<flavor>',
+            required=True,
+            help="Name or ID of the new flavor for the load balancer."
+        )
+        parser.add_argument(
+            '--wait',
+            action='store_true',
+            help='Wait for action to complete.',
+        )
+
+        return parser
+
+    def take_action(self, parsed_args):
+        attrs = v2_utils.get_loadbalancer_attrs(self.app.client_manager,
+                                                parsed_args)
+        lb_id = attrs.pop('loadbalancer_id')
+        body = {'new_flavor_id': attrs['flavor_id']}
+
+        self.app.client_manager.load_balancer.load_balancer_resize(
+            lb_id=lb_id, json=body)
+
+        if parsed_args.wait:
+            v2_utils.wait_for_active(
+                status_f=(self.app.client_manager.load_balancer.
+                          load_balancer_show),
+                res_id=lb_id
+            )
+
+
 class ListLoadBalancer(lister.Lister):
     """List load balancers"""
 
