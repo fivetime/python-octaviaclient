@@ -181,6 +181,8 @@ L7POLICY_ROWS = (
     'operating_status',
     'name',
     'redirect_http_code',
+    'reject_http_code',
+    'request_headers',
     'tags')
 
 L7POLICY_COLUMNS = (
@@ -388,3 +390,6 @@ MAX_PORT_NUMBER = 65535
 # Member weight min/max
 MIN_WEIGHT = 0
 MAX_WEIGHT = 256
+
+MIN_REJECT_HTTP_CODE = 400
+MAX_REJECT_HTTP_CODE = 599

@@ -16,6 +16,7 @@ import copy
 from unittest import mock
 
 from osc_lib import exceptions
+from osc_lib.tests import utils as osc_test_utils
 
 from octaviaclient.osc.v2 import constants
 from octaviaclient.osc.v2 import l7policy
@@ -186,10 +187,40 @@ class TestL7PolicyCreate(TestL7Policy):
         super().setUp()
         self.api_mock.l7policy_create.return_value = {
             'l7policy': self.l7po_info}
+        self.api_mock.listener_list.return_value = {
+            'listeners': [{'id': self._l7po.listener_id}]}
         lb_client = self.app.client_manager
         lb_client.load_balancer = self.api_mock
 
         self.cmd = l7policy.CreateL7Policy(self.app, None)
+
+    def test_l7policy_create_with_reject_http_code(self):
+        arglist = [self._l7po.listener_id, '--action', 'REJECT',
+                   '--reject-http-code', '400']
+        verifylist = [('action', 'REJECT'), ('reject_http_code', 400)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_create.assert_called_once_with(
+            json={'l7policy': {
+                'listener_id': self._l7po.listener_id,
+                'admin_state_up': True,
+                'action': 'REJECT',
+                'reject_http_code': 400,
+            }})
+
+    def test_l7policy_create_without_reject_http_code(self):
+        arglist = [self._l7po.listener_id, '--action', 'REJECT']
+        verifylist = [('action', 'REJECT'), ('reject_http_code', None)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_create.assert_called_once_with(
+            json={'l7policy': {
+                'listener_id': self._l7po.listener_id,
+                'admin_state_up': True,
+                'action': 'REJECT',
+            }})
 
     @mock.patch('octaviaclient.osc.v2.utils.get_l7policy_attrs')
     def test_l7policy_create(self, mock_attrs):
@@ -334,6 +365,26 @@ class TestL7PolicyShow(TestL7Policy):
 
         self.cmd = l7policy.ShowL7Policy(self.app, None)
 
+    def test_l7policy_show_request_headers(self):
+        self.l7po_info.update(request_headers=[
+            {'operation': 'ADD', 'name': 'Via', 'value': 'lb'},
+            {'operation': 'REMOVE', 'name': 'X-Debug'}])
+        parsed_args = self.check_parser(self.cmd, [self._l7po.id], [])
+        columns, data = self.cmd.take_action(parsed_args)
+        self.assertEqual(
+            'ADD:Via=lb\nREMOVE:X-Debug',
+            data[columns.index('request_headers')].human_readable())
+
+    def test_l7policy_show_reject_http_code(self):
+        self.l7po_info.update(action='REJECT', redirect_pool_id=None,
+                              reject_http_code=503)
+        arglist = [self._l7po.id]
+        verifylist = [('l7policy', self._l7po.id)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        columns, data = self.cmd.take_action(parsed_args)
+        self.assertEqual(503, data[columns.index('reject_http_code')])
+
     @mock.patch('octaviaclient.osc.v2.utils.get_l7policy_attrs')
     def test_l7policy_show(self, mock_attrs):
         mock_attrs.return_value = {'l7policy_id': self._l7po.id}
@@ -353,6 +404,50 @@ class TestL7PolicySet(TestL7Policy):
     def setUp(self):
         super().setUp()
         self.cmd = l7policy.SetL7Policy(self.app, None)
+
+    def test_l7policy_set_request_headers(self):
+        arglist = [self._l7po.id, '--request-header', 'set:X-Env=a=b, c',
+                   '--request-header', 'REMOVE:X-Debug']
+        headers = [{'operation': 'SET', 'name': 'X-Env', 'value': 'a=b, c'},
+                   {'operation': 'REMOVE', 'name': 'X-Debug'}]
+
+        parsed_args = self.check_parser(self.cmd, arglist,
+                                        [('request_headers', headers)])
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_set.assert_called_once_with(
+            self._l7po.id, json={'l7policy': {'request_headers': headers}})
+
+    def test_l7policy_set_bad_request_headers(self):
+        for header in ('X-Env=a', 'SET:X-Env', 'REMOVE:X-Env=a', 'SET:=a',
+                       'PUT:X-Env=a'):
+            self.assertRaises(osc_test_utils.ParserException,
+                              self.check_parser, self.cmd,
+                              [self._l7po.id, '--request-header', header], [])
+        parsed_args = self.check_parser(
+            self.cmd, [self._l7po.id, '--action', 'REJECT',
+                       '--request-header', 'REMOVE:X-Debug'], [])
+        self.assertRaises(exceptions.CommandError, self.cmd.take_action,
+                          parsed_args)
+
+    def test_l7policy_set_reject_http_code(self):
+        arglist = [self._l7po.id, '--reject-http-code', '599']
+        verifylist = [('reject_http_code', 599)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.cmd.take_action(parsed_args)
+        self.api_mock.l7policy_set.assert_called_once_with(
+            self._l7po.id, json={'l7policy': {'reject_http_code': 599}})
+
+    def test_l7policy_set_reject_http_code_with_redirect(self):
+        arglist = [self._l7po.id, '--action', 'REDIRECT_TO_URL',
+                   '--redirect-url', 'https://example.org/',
+                   '--reject-http-code', '503']
+        verifylist = [('action', 'REDIRECT_TO_URL'), ('reject_http_code', 503)]
+
+        parsed_args = self.check_parser(self.cmd, arglist, verifylist)
+        self.assertRaises(exceptions.CommandError, self.cmd.take_action,
+                          parsed_args)
+        self.api_mock.l7policy_set.assert_not_called()
 
     def test_l7policy_set(self):
         arglist = [self._l7po.id, '--name', 'new_name']
@@ -438,7 +533,8 @@ class TestL7PolicySet(TestL7Policy):
 
 
 class TestL7PolicyUnset(TestL7Policy):
-    PARAMETERS = ('name', 'description', 'redirect_http_code')
+    PARAMETERS = ('name', 'description', 'redirect_http_code',
+                  'reject_http_code', 'request_headers')
 
     def setUp(self):
         super().setUp()
@@ -446,6 +542,9 @@ class TestL7PolicyUnset(TestL7Policy):
 
     def test_l7policy_unset_description(self):
         self._test_l7policy_unset_param('description')
+
+    def test_l7policy_unset_request_headers(self):
+        self._test_l7policy_unset_param('request_headers')
 
     def test_l7policy_unset_name(self):
         self._test_l7policy_unset_param('name')
@@ -455,6 +554,9 @@ class TestL7PolicyUnset(TestL7Policy):
 
     def test_l7policy_unset_redirect_http_code(self):
         self._test_l7policy_unset_param('redirect_http_code')
+
+    def test_l7policy_unset_reject_http_code(self):
+        self._test_l7policy_unset_param('reject_http_code')
 
     def _test_l7policy_unset_param(self, param):
         self.api_mock.l7policy_set.reset_mock()
