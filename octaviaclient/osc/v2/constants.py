@@ -182,6 +182,7 @@ L7POLICY_ROWS = (
     'name',
     'redirect_http_code',
     'reject_http_code',
+    'request_headers',
     'tags')
 
 L7POLICY_COLUMNS = (

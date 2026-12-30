@@ -1,0 +1,7 @@
+---
+features:
+  - |
+    Added ``--request-header`` to ``loadbalancer l7policy create`` and
+    ``loadbalancer l7policy set``, and ``--request-headers`` to
+    ``loadbalancer l7policy unset``, to change the headers of the requests
+    that a ``REDIRECT_TO_POOL`` policy forwards.

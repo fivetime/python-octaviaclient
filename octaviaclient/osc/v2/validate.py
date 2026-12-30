@@ -31,6 +31,9 @@ def check_l7policy_attrs(attrs):
         return
     if 'reject_http_code' in attrs and attrs['action'] != 'REJECT':
         msg = '--reject-http-code requires the REJECT action.'
+    elif ('request_headers' in attrs and
+            attrs['action'] != 'REDIRECT_TO_POOL'):
+        msg = '--request-header requires the REDIRECT_TO_POOL action.'
     elif attrs['action'] == 'REDIRECT_TO_POOL':
         if 'redirect_pool_id' not in attrs:
             msg = 'Missing argument: --redirect-pool'

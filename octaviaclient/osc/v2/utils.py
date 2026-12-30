@@ -11,6 +11,7 @@
 #   License for the specific language governing permissions and limitations
 #   under the License.
 
+import argparse
 import functools
 import ipaddress
 
@@ -477,6 +478,7 @@ def get_l7policy_attrs(client_manager, parsed_args):
         'redirect_url': ('redirect_url', str),
         'redirect_http_code': ('redirect_http_code', int),
         'reject_http_code': ('reject_http_code', int),
+        'request_headers': ('request_headers', list),
         'redirect_prefix': ('redirect_prefix', str),
         'l7policy': (
             'l7policy_id',
@@ -754,6 +756,30 @@ def format_hash(data):
 class HashColumn(columns.FormattableColumn):
     def human_readable(self):
         return format_hash(self._value)
+
+
+def request_header(text):
+    """Parse <operation>:<name>[=<value>] into one request header change."""
+    operation, _colon, rest = text.partition(':')
+    name, equals, value = rest.partition('=')
+    operation = operation.upper()
+    if (operation not in ('SET', 'ADD', 'REMOVE') or not name or
+            bool(equals) == (operation == 'REMOVE')):
+        raise argparse.ArgumentTypeError(
+            "'%s' is not SET:<name>=<value>, ADD:<name>=<value> or "
+            "REMOVE:<name>" % text)
+    header = {'operation': operation, 'name': name}
+    if equals:
+        header['value'] = value
+    return header
+
+
+class RequestHeadersColumn(columns.FormattableColumn):
+    def human_readable(self):
+        return '\n'.join(
+            '{}:{}'.format(h['operation'], h['name']) +
+            ('={}'.format(h['value']) if 'value' in h else '')
+            for h in self._value or []) or None
 
 
 def _format_kv(data):

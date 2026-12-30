@@ -98,6 +98,17 @@ class CreateL7Policy(command.ShowOne):
                  "(400 to 599)."
         )
         parser.add_argument(
+            '--request-header',
+            dest='request_headers',
+            metavar='<operation>:<name>[=<value>]',
+            type=v2_utils.request_header,
+            action='append',
+            help="Change a header of the requests that a REDIRECT_TO_POOL "
+                 "policy forwards. The operation is SET, ADD or REMOVE, for "
+                 "example SET:X-Env=blue or REMOVE:X-Debug (repeat the "
+                 "option for several changes, applied in order)."
+        )
+        parser.add_argument(
             '--position',
             metavar='<position>',
             type=int,
@@ -152,7 +163,8 @@ class CreateL7Policy(command.ShowOne):
             }
 
         formatters = {'rules': v2_utils.ListColumn,
-                      'tags': v2_utils.FlatListColumn}
+                      'tags': v2_utils.FlatListColumn,
+                      'request_headers': v2_utils.RequestHeadersColumn}
 
         return (rows, (utils.get_dict_properties(
             data['l7policy'], rows, formatters=formatters)))
@@ -258,7 +270,8 @@ class ShowL7Policy(command.ShowOne):
                 l7policy_id=l7policy_id,
             )
         formatters = {'rules': v2_utils.ListColumn,
-                      'tags': v2_utils.FlatListColumn}
+                      'tags': v2_utils.FlatListColumn,
+                      'request_headers': v2_utils.RequestHeadersColumn}
 
         return (rows, (utils.get_dict_properties(
             data, rows, formatters=formatters)))
@@ -325,6 +338,18 @@ class SetL7Policy(command.Command):
             type=int,
             help="Set the HTTP response code for the REJECT action "
                  "(400 to 599)."
+        )
+        parser.add_argument(
+            '--request-header',
+            dest='request_headers',
+            metavar='<operation>:<name>[=<value>]',
+            type=v2_utils.request_header,
+            action='append',
+            help="Change a header of the requests that a REDIRECT_TO_POOL "
+                 "policy forwards. The operation is SET, ADD or REMOVE, for "
+                 "example SET:X-Env=blue or REMOVE:X-Debug (repeat the "
+                 "option for several changes, applied in order). "
+                 "They replace the changes the policy has."
         )
         parser.add_argument(
             '--position',
@@ -409,6 +434,11 @@ class UnsetL7Policy(command.Command):
             '--reject-http-code',
             action='store_true',
             help="Clear the REJECT response code (the default is 403)."
+        )
+        parser.add_argument(
+            '--request-headers',
+            action='store_true',
+            help="Remove all request header changes of the l7policy."
         )
         parser.add_argument(
             '--wait',
